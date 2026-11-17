@@ -5,7 +5,7 @@ import { join, relative, resolve } from 'node:path'
 
 import { Color, log } from 'termkit'
 
-import { BUILDS_DIR, checkLockfile, exec, formatTimestamp, recordBuild, requireCleanTree, runVerify } from './ship.mjs'
+import { buildFileName, BUILDS_DIR, checkLockfile, exec, recordBuild, requireCleanTree, runVerify } from './ship.mjs'
 
 // `jrd ship build` for an Electron app packaged by electron-builder (Lumber-Desktop): a project with an
 // electron-builder.yml. Its profiles are its own pack scripts, so the commands stay runnable without jrd.
@@ -319,7 +319,7 @@ export function buildElectron(cwd, profile) {
 
   if (direct) {
     mkdirSync(BUILDS_DIR, { recursive: true })
-    const destPath = join(BUILDS_DIR, `${productName}-${formatTimestamp(new Date())}.dmg`)
+    const destPath = join(BUILDS_DIR, buildFileName(productName, { version: pkgJson.version, ext: 'dmg' }))
     copyFileSync(dmg, destPath)
     recordBuild({ app: productName, bundleId: appId, platform: 'macos', profile, version: pkgJson.version, sha: git(cwd, 'rev-parse', 'HEAD'), dirty: false, ...(web && { web: relative(cwd, web), webSha: git(web, 'rev-parse', 'HEAD') }), file: destPath, createdAt: Date.now() })
     log.succeed(`${productName} ${pkgJson.version} signed with Developer ID, notarized, checked and saved to ${destPath}`)
@@ -337,7 +337,7 @@ export function buildElectron(cwd, profile) {
   execSync(`git add ${CONFIG}`, { cwd })
   execSync(`git commit -m "buildVersion ${current} -> ${next}"`, { cwd, stdio: 'ignore' })
   mkdirSync(BUILDS_DIR, { recursive: true })
-  const destPath = join(BUILDS_DIR, `${productName}-${formatTimestamp(new Date())}.pkg`)
+  const destPath = join(BUILDS_DIR, buildFileName(productName, { version: pkgJson.version, build: next, ext: 'pkg' }))
   copyFileSync(pkg, destPath)
   // platform: the Mac App Store build can share the iPhone app's bundle id, and `jrd ship status` reads iOS builds
   recordBuild({ app: productName, bundleId: appId, platform: 'macos', profile, version: pkgJson.version, build: next, sha: git(cwd, 'rev-parse', 'HEAD'), dirty: false, ...(web && { web: relative(cwd, web), webSha: git(web, 'rev-parse', 'HEAD') }), file: destPath, createdAt: Date.now() })

@@ -105,6 +105,17 @@ export function formatTimestamp(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`
 }
 
+// A saved build's file name, with its version up front so ~/Downloads/Builds shows at a glance what each file
+// is: Lumber-1.3.0-2026-11-16_17-43-38-x64.appx, and for a store build its build number too,
+// Lumber-1.3.0-24-2026-11-16_16-17-53.pkg. A build whose version can't be read keeps the plain name.
+export function buildFileName(name, { version, build, date = new Date(), arch, ext }) {
+  const label = [version, version && build]
+    .filter(Boolean)
+    .map((part) => `-${part}`)
+    .join('')
+  return `${name}${label}-${formatTimestamp(date)}${arch ? `-${arch}` : ''}.${ext}`
+}
+
 export function readBuildLog() {
   try {
     return JSON.parse(readFileSync(BUILD_LOG, 'utf8'))

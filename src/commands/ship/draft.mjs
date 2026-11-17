@@ -6,7 +6,7 @@ import { Color, confirm, log, Program, Spinner } from 'termkit'
 
 import { buildElectron } from '../../lib/electron.mjs'
 import { checkAssets, checkNames, compareVersions, fail, feedFiles, gh, ghError, ghJson, ghLoud, git, isFeed, latestRelease, listReleases, printFiles, publishDraft, releaseNotes, releaseTarget, removeUploadedBuilds, shown, sleep, totalSize, viewRelease, WHATS_NEW_FILES, whatsNew } from '../../lib/release.mjs'
-import { BUILDS_DIR, formatTimestamp, requireCleanTree } from '../../lib/ship.mjs'
+import { buildFileName, BUILDS_DIR, requireCleanTree } from '../../lib/ship.mjs'
 
 // `jrd ship draft`: everything a direct release of an Electron app needs, up to a checked draft on GitHub. The Mac's
 // DMG and zip build here (ship build direct); an app with a Build workflow (.github/workflows/build.yml, run by hand)
@@ -240,14 +240,15 @@ export const command = Program.command('draft')
 
     if (run) {
       await waitForRun(cwd, run)
-      const stamp = formatTimestamp(new Date())
+      // One time for every package from this run, so the architectures sort together
+      const date = new Date()
       for (const artifact of downloadArtifacts(cwd, run, join(mac.outDir, 'release'))) {
         const names = readdirSync(artifact.dir)
         // A store package: Partner Center takes it by hand
         for (const name of names.filter((name) => STORE_PACKAGE.test(name))) {
           if (!name.includes(version)) problems.push(`the ${artifact.name} artifact's ${name} isn't ${version}`)
           const arch = packageArch(join(artifact.dir, name))
-          const destPath = join(BUILDS_DIR, `${productName}-${stamp}${arch ? `-${arch}` : ''}${name.slice(name.lastIndexOf('.'))}`)
+          const destPath = join(BUILDS_DIR, buildFileName(productName, { version, date, arch, ext: name.slice(name.lastIndexOf('.') + 1) }))
           mkdirSync(BUILDS_DIR, { recursive: true })
           copyFileSync(join(artifact.dir, name), destPath)
           log.info(`${name} saved to ${shown(destPath)}, for Partner Center`)
