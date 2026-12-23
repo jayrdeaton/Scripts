@@ -245,6 +245,24 @@ Options:
   -m, --mtd              Use month-to-date instead of rolling 30 days
 ```
 
+### `jrd npm init`
+
+Set up a brand-new package on npm, run once from its directory: sign in, publish its first version, then trust its GitHub workflow to publish the later ones (npm trusted publishing, no npm token). npm only sets up that trust for a package that exists, so the first version goes out by hand. Each step is skipped when it's already done, so running it again is safe.
+
+1. Checks before anything changes: a name and version in `package.json`, not `private`, a GitHub `origin` remote, `.github/workflows/publish.yml` in the repo, and an npm that has `npm trust` (11.15.0 or later).
+2. Signs in with `npm login`, only if `npm whoami` says nobody is.
+3. Publishes with `npm publish`, only if the package isn't on npm. Needs a clean working directory, and shows the name, version and access and asks first. If npm says the version was already published (it can hold a new package for review, when it doesn't show yet), it says so and carries on.
+4. Runs `npm trust github` for `publish.yml` in the `origin` repo, unless the package already trusts it. npm shows what it will set up and asks. A package that already trusts something else is left alone, with the command to revoke that (npm allows one per package).
+
+npm wants a two-factor code to publish, to read what a package trusts and to change it: choosing to skip two-factor for the next 5 minutes on npm's page saves entering it each time. Needs macOS.
+
+```
+jrd npm init [options]
+
+Options:
+  -d, --dry-run   Check everything and show what npm would do, but sign in, publish and change nothing
+```
+
 ### `jrd npm namer`
 
 Check npm package name availability. Automatically checks nospace, hyphenated, and underscored variants.
