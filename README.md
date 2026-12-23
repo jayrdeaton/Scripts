@@ -118,7 +118,7 @@ jrd expo update-boilerplate
 
 ## `ship` - Builds, updates and releases
 
-Run from an app's or package's own directory: `build` for Expo and Electron apps, `update` for Expo apps, `release` for both (an npm package publishes on its tag, an app with a tag-triggered deploy workflow deploys), `draft` and `publish` for an Electron app's direct downloads. All three run what CI runs before anything ships: `npm ci --dry-run` (so an out-of-sync `package-lock.json` is caught locally), then the project's `verify` script (or `lint`, `test` and `typecheck`, whichever exist). `release` does this before bumping, so a failure leaves nothing committed or pushed, and also runs `vercel.json`'s `buildCommand` when there is one (an Expo app's `expo export -p web`), since that's what the tag's web deploy builds. It skips a step something else already runs: `verify` in a `preversion` script or at the start of a `build:web`, or a web build that `verify` already includes. `update` and `release` require a clean working directory up front. `build` and `update` check `<profile>` against `eas.json`'s build profiles.
+Run from an app's or package's own directory: `build` for Expo and Electron apps, `update` for Expo apps, `release` for both (an npm package publishes on its tag, an app with a tag-triggered deploy workflow deploys), `draft` and `publish` for an Electron app's direct downloads. All three run what CI runs before anything ships: `npm ci --dry-run` (so an out-of-sync `package-lock.json` is caught locally), a check that every package in `node_modules` is the version `package-lock.json` names (so an install that has drifted from the lockfile, like an older release with newer files copied over it, is caught before it's tested, built or published: CI and EAS install from the lockfile, and an Expo build's runtime version is worked out from what's installed; `npm ci` fixes it), then the project's `verify` script (or `lint`, `test` and `typecheck`, whichever exist). `release` does this before bumping, so a failure leaves nothing committed or pushed, and also runs `vercel.json`'s `buildCommand` when there is one (an Expo app's `expo export -p web`), since that's what the tag's web deploy builds. It skips a step something else already runs: `verify` in a `preversion` script or at the start of a `build:web`, a web build that `verify` already includes, or, with no `verify`, a `lint`, `test` or `typecheck` that `preversion` runs (`npm version` runs it next). A checkout with no `node_modules` gets `npm ci` first (when it has a `package-lock.json`), since the checks run the project's own tools. `update` and `release` require a clean working directory up front. `build` and `update` check `<profile>` against `eas.json`'s build profiles.
 
 ### `jrd ship build`
 
@@ -205,8 +205,13 @@ Bumps the version with `npm version <bump> --no-git-tag-version` (so `preversion
 
 `expo.version` is the store version, so the git tag, the web deploy and the next store build share one number. It isn't part of the app's fingerprint runtime version, so a release never cuts existing builds off from OTA updates. Only that value in `app.json` is rewritten, found by its place in the JSON (a plugin option named `version`, or the same number elsewhere, is left alone), and the rest of the file keeps its formatting; if it can't be found, nothing is committed.
 
+A repo that keeps a major alias, a tag named only for a major version (`v1`) kept on that major's newest release so whatever is pinned to it gets every patch and minor (infinitetoken/Workflows, whose reusable workflows are called `@v1`), gets it moved too. `release` recognizes one by name among the local tags (`v0`, `v1`; npm's `tag-version-prefix` applies) and then reads where each is from the remote the release pushes to, so other repos skip that lookup. Once the release is pushed it shows where the alias is and where it would go, `Move v1 from v1.1.1 (2a50de7) to v1.1.2 (8f118cf)?`, and on a yes re-tags it there (annotated, named for itself) and force-pushes it with a lease on where it was, so an alias that moved while the question was open (another release) is left alone. On a no it stays put until the next release. A major bump (`v2.0.0`) makes a new `v2` without asking, since nothing is pinned to it yet, and leaves `v1` where it is. With no terminal to ask in, a release that would move an alias stops before anything is bumped, unless given `--yes`.
+
 ```
-jrd ship release <bump>     (major, minor, or patch)
+jrd ship release <bump> [options]     (bump is major, minor, or patch)
+
+Options:
+  -y, --yes   Move the major alias tag without asking
 ```
 
 ### `jrd ship status`

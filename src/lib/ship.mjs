@@ -71,8 +71,61 @@ export function checkLockfile(cwd) {
   }
 }
 
-export function runVerify(cwd) {
+// The checks run the project's own tools (eslint and the like), so a checkout that has never been
+// installed (a repo whose CI doesn't need its node_modules, like infinitetoken/Workflows) gets npm ci
+// first, as CI does. Only with a lockfile, so it never writes one.
+export function installIfMissing(cwd) {
+  if (existsSync(join(cwd, 'node_modules')) || !existsSync(join(cwd, 'package-lock.json'))) return
+  const { dependencies = {}, devDependencies = {} } = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'))
+  if (!Object.keys({ ...dependencies, ...devDependencies }).length) return
+  log.info('No node_modules here: installing from package-lock.json first.')
+  exec('npm ci', cwd)
+}
+
+// npm ci --dry-run only compares package-lock.json with package.json. node_modules can still hold other
+// versions than the lockfile names: an older install with a newer release's files copied over it to try
+// a change before it was published, then the lockfile moved on with --package-lock-only. The checks then
+// run that code, and an Expo build works out its runtime version from it while EAS works it out from a
+// clean npm ci, so a native package left behind fails a local build at "Configure expo-updates"
+// (CardTastic, 2026-11-20: @tastic/hud, shell and profile installed at 0.36.0, 0.14.0 and 0.23.0, locked
+// at 0.37.0, 0.17.0 and 0.26.0), and an update goes out under a runtime version no build has. Each
+// installed package.json is read itself: npm's own record (node_modules/.package-lock.json, which npm ls
+// reads) still claimed the locked versions there. Files changed without a version change can't be seen
+// this way; yalc is the way to try an unreleased package, since what it links is in the lockfile too.
+export function checkInstalled(cwd) {
+  const lockPath = join(cwd, 'package-lock.json')
+  if (!existsSync(lockPath) || !existsSync(join(cwd, 'node_modules'))) return
+
+  const { packages = {} } = JSON.parse(readFileSync(lockPath, 'utf8'))
+  const drift = []
+  for (const [path, entry] of Object.entries(packages)) {
+    // The root and workspace folders aren't installs; a link or a bundled dependency has nothing of its own to compare
+    if (!/(^|\/)node_modules\//.test(path) || entry.link || entry.inBundle || !entry.version) continue
+    let installed = null
+    try {
+      installed = JSON.parse(readFileSync(join(cwd, path, 'package.json'), 'utf8')).version ?? null
+    } catch {
+      // not installed
+    }
+    if (installed === entry.version) continue
+    // An optional package for another platform (fsevents off a Mac, a prebuilt binary for another CPU)
+    if (installed === null && entry.optional) continue
+    drift.push(`  ${path.replace(/^node_modules\//, '')}: ${installed ? `${installed} installed` : 'not installed'}, ${entry.version} in package-lock.json`)
+  }
+  if (drift.length === 0) return
+
+  console.error(drift.slice(0, 15).join('\n'))
+  if (drift.length > 15) console.error(`  ...and ${drift.length - 15} more`)
+  log.fail("node_modules doesn't match package-lock.json, so these checks would run other code than CI and EAS install. Run npm ci, then try again.")
+  process.exit(1)
+}
+
+// skip names the fallback steps something else already runs (release passes the ones a preversion
+// script runs, since npm version runs it next), so none runs twice.
+export function runVerify(cwd, { skip = [] } = {}) {
   checkLockfile(cwd)
+  installIfMissing(cwd)
+  checkInstalled(cwd)
 
   const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'))
   const scripts = pkg.scripts ?? {}
@@ -87,6 +140,10 @@ export function runVerify(cwd) {
   for (const name of ['lint', 'test', 'typecheck']) {
     if (!scripts[name]) {
       log.warn(`No "${name}" script found, skipping.`)
+      continue
+    }
+    if (skip.includes(name)) {
+      log.info(`Leaving "${name}" to preversion, which runs it.`)
       continue
     }
     exec(`npm run ${name}`, cwd)

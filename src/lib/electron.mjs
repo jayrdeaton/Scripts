@@ -5,7 +5,7 @@ import { join, relative, resolve } from 'node:path'
 
 import { Color, log } from 'termkit'
 
-import { buildFileName, BUILDS_DIR, checkLockfile, exec, recordBuild, requireCleanTree, runVerify } from './ship.mjs'
+import { buildFileName, BUILDS_DIR, checkInstalled, checkLockfile, exec, recordBuild, requireCleanTree, runVerify } from './ship.mjs'
 
 // `jrd ship build` for an Electron app packaged by electron-builder (Lumber-Desktop): a project with an
 // electron-builder.yml. Its profiles are its own pack scripts, so the commands stay runnable without jrd.
@@ -267,6 +267,7 @@ export function buildElectron(cwd, profile) {
     if (web) requireCleanTree(web)
   }
   checkLockfile(cwd)
+  checkInstalled(cwd)
   if (scripts.verify) exec('npm run verify', cwd)
   if (web) runVerify(web)
   const signingEnv = profile === 'development' ? {} : checkSigning(cwd, config, profile)
