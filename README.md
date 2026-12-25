@@ -179,7 +179,7 @@ Options:
 
 ### `jrd ship update`
 
-Publishes an EAS update for the app in the current directory: bumps `otaVersion` (`jrd ship bump-ota`), then `eas update --branch <profile> --environment <profile>` with the app's last commit message. Every profile but `development` runs non-interactively.
+Publishes an EAS update for the app in the current directory: bumps `otaVersion` (`jrd ship bump-ota`), then `eas update --branch <profile> --environment <profile>` with the app's last commit message. An app whose `app.json` `platforms` has only one of iOS and Android updates that one alone (`--platform`). Every profile but `development` runs non-interactively.
 
 ```
 jrd ship update <profile> [options]
