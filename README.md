@@ -97,23 +97,29 @@ Example: `jrd gh privatize --archived` previews making all your archived repos p
 
 ### `jrd expo new`
 
-Bootstrap a new Expo project from the boilerplate repo. Clones or updates the boilerplate, copies it to `~/Developer/<Name>`, rewrites `package.json` and `app.json` with the derived name/slug/bundle identifiers, and creates an initial git commit.
+Bootstrap a new Expo project from one of the two starters: Rific-Starter for an app, Tastic-Starter for a game on `@tastic/shell`. Clones or updates the starter, copies its last commit to `~/Developer/<Name>`, and creates an initial git commit.
+
+The new project gets its own name everywhere the starter's code has the starter's (`package.json`, `app.json`, `eas.json`, and titles, store keys and URL paths in `src`), its own slug, scheme and bundle identifiers, and version 0.1.0. The starter's EAS project ID and update URL are taken out, so run `eas init` and `eas update:configure` to give it its own. The README, TODO and CLAUDE.md are still the starter's, to rewrite.
 
 ```
 jrd expo new [options]
 
 Options:
-  -n, --name <name>   Project name (required)
+  -n, --name <name>              Project name (required)
+  -s, --starter <rific|tastic>   Starter to copy: rific for an app, tastic for a game (default: rific)
 ```
 
-Example: `jrd expo new --name MyApp`
+Example: `jrd expo new --name MyApp`, or `jrd expo new --name MyGame --starter tastic`
 
 ### `jrd expo update-boilerplate`
 
-Update the Expo boilerplate repo - clones it if absent, runs `jrd npm update`, lint-fixes, type-checks, tests, then commits and pushes the result.
+Update the two Expo starters, or one of them - clones a starter if absent, runs `jrd npm update`, lint-fixes, runs its `verify` script, then commits and pushes the result. Stops before touching either if one has uncommitted changes.
 
 ```
-jrd expo update-boilerplate
+jrd expo update-boilerplate [options]
+
+Options:
+  -s, --starter <rific|tastic>   Only this starter (default: both)
 ```
 
 ## `ship` - Builds, updates and releases
@@ -398,13 +404,13 @@ Options:
 
 ### `jrd dev sync-peers`
 
-Sync `@rific` package `peerDependency` floors and `devDependency` versions to match Expo-Starter. Dry run by default.
+Sync `@rific` package `peerDependency` floors and `devDependency` versions to match Rific-Starter. Dry run by default.
 
 ```
 jrd dev sync-peers [options]
 
 Options:
-  -s, --starter <path>   Path to Expo-Starter project (default: ~/Developer/Expo-Starter)
+  -s, --starter <path>   Path to Rific-Starter project (default: ~/Developer/Rific-Starter)
   -r, --root <path>      Root directory containing @rific packages (default: ~/Developer)
   -d, --dry              Preview changes without writing
   -i, --install          Run npm install in each changed repo

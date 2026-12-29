@@ -5,6 +5,8 @@ import { join, resolve } from 'node:path'
 
 import { Color, log, Program } from 'termkit'
 
+import { STARTERS } from '../../lib/starters.mjs'
+
 const NON_SEMVER = /^(file:|link:|workspace:|git\+|github:|https?:|\/)/
 
 const RUNTIME_PATTERNS = [/^react$/, /^react-dom$/, /^react-native/, /^expo(-|$)/, /^@expo\//, /^@gorhom\//, /^@shopify\//, /^@reduxjs\//]
@@ -44,14 +46,14 @@ function readPkg(dir) {
 }
 
 export const command = Program.command('sync-peers')
-  .description('Sync @rific peerDependency floors and devDependency versions to match Expo-Starter')
-  .option('s', 'starter', '[starter]', 'Path to Expo-Starter project (default: ~/Developer/Expo-Starter)')
+  .description('Sync @rific peerDependency floors and devDependency versions to match Rific-Starter')
+  .option('s', 'starter', '[starter]', 'Path to Rific-Starter project (default: ~/Developer/Rific-Starter)')
   .option('r', 'root', '[root]', 'Root directory containing @rific packages (default: ~/Developer)')
   .option('d', 'dry', null, 'Preview changes without writing')
   .option('i', 'install', null, 'Run npm install in each changed repo')
   .option('t', 'test', null, 'Run npm test in each changed repo (implies --install)')
   .action(async (options) => {
-    const starterPath = resolve(options.starter ?? join(homedir(), 'Developer', 'Expo-Starter'))
+    const starterPath = resolve(options.starter ?? STARTERS.rific.dir)
     const rootPath = resolve(options.root ?? join(homedir(), 'Developer'))
     const isDry = !!options.dry
     const shouldTest = !!options.test
